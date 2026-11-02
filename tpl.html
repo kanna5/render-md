@@ -178,7 +178,10 @@
         setInterval(async () => {
           try {
             const response = await fetch("/latest", { cache: "no-store" });
-            const latest = Number(await response.text());
+            if (!response.ok) {
+              return;
+            }
+            const latest = (await response.text()).trim();
 
             if (latest !== args.built) {
               window.location.reload();
