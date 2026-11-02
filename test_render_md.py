@@ -22,6 +22,39 @@ render_md = importlib.util.module_from_spec(spec)
 loader.exec_module(render_md)
 
 
+class BrowserTests(unittest.TestCase):
+    def test_native_browser_commands(self):
+        url = "http://127.0.0.1:3033/"
+        for platform, command in (("linux", "xdg-open"), ("darwin", "open")):
+            with self.subTest(platform=platform):
+                with patch.object(render_md.sys, "platform", platform):
+                    with patch.object(render_md.subprocess, "run") as launch:
+                        render_md.open_browser(url)
+                launch.assert_called_once_with([command, url], check=True)
+
+    def test_windows_uses_default_url_handler(self):
+        url = "http://127.0.0.1:3033/"
+        with patch.object(render_md.sys, "platform", "win32"):
+            with patch.object(render_md.os, "startfile", create=True) as launch:
+                render_md.open_browser(url)
+        launch.assert_called_once_with(url)
+
+    def test_browser_failures_are_logged_without_raising(self):
+        failures = (
+            FileNotFoundError(2, "No such file or directory", "xdg-open"),
+            PermissionError(13, "Permission denied", "xdg-open"),
+            subprocess.CalledProcessError(1, ["xdg-open", "http://127.0.0.1:3033/"]),
+        )
+        for failure in failures:
+            with self.subTest(failure=failure):
+                with patch.object(render_md.sys, "platform", "linux"):
+                    with patch.object(render_md.subprocess, "run", side_effect=failure):
+                        with contextlib.redirect_stderr(io.StringIO()) as errors:
+                            render_md.open_browser("http://127.0.0.1:3033/")
+                self.assertIn("Could not open browser", errors.getvalue())
+                self.assertIn("xdg-open", errors.getvalue())
+
+
 class PreviewTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -66,13 +99,79 @@ class PreviewTests(unittest.TestCase):
             time.sleep(0.05)
         self.fail("Preview did not update after the modification time changed")
 
+    def run_main(self, *arguments):
+        argv = ["render-md", *arguments, str(self.markdown)]
+        with patch.object(render_md.sys, "argv", argv):
+            return render_md.main()
+
+    def test_serve_opens_bound_url_without_waiting_for_browser(self):
+        serving = threading.Event()
+        opened = threading.Event()
+        launches = []
+
+        def open_browser(url):
+            launches.append((url, serving.wait(timeout=3)))
+            opened.set()
+
+        def serve_forever(server, **kwargs):
+            serving.set()
+            self.assertTrue(opened.wait(timeout=3), "Browser was not opened")
+            host, port = server.server_address[:2]
+            self.assertNotEqual(port, 0)
+            self.assertEqual(launches, [(f"http://{host}:{port}/", True)])
+            raise KeyboardInterrupt
+
+        with patch.object(render_md, "open_browser", side_effect=open_browser):
+            with patch.object(
+                render_md.PreviewServer,
+                "serve_forever",
+                autospec=True,
+                side_effect=serve_forever,
+            ):
+                with contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(self.run_main("--serve", "--port", "0"), 0)
+        self.assertIn(launches[0][0], output.getvalue())
+
+    def test_no_open_still_serves(self):
+        with patch.object(render_md.threading, "Thread") as browser_thread:
+            with patch.object(render_md, "open_browser") as open_browser:
+                with patch.object(
+                    render_md.PreviewServer,
+                    "serve_forever",
+                    side_effect=KeyboardInterrupt,
+                ) as serve_forever:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(
+                            self.run_main("--serve", "--no-open", "--port", "0"), 0
+                        )
+        serve_forever.assert_called_once()
+        browser_thread.assert_not_called()
+        open_browser.assert_not_called()
+
+    def test_static_cli_does_not_open_browser(self):
+        for arguments in ((), ("--no-open",)):
+            with self.subTest(arguments=arguments):
+                with patch.object(render_md.threading, "Thread") as browser_thread:
+                    with patch.object(render_md, "open_browser") as open_browser:
+                        with contextlib.redirect_stdout(io.StringIO()) as output:
+                            self.assertEqual(self.run_main(*arguments), 0)
+                outfile = Path(f"{self.markdown}-preview.html")
+                self.assertIn(
+                    "<p>First version</p>", outfile.read_text(encoding="utf-8")
+                )
+                self.assertEqual(output.getvalue().strip(), str(outfile))
+                browser_thread.assert_not_called()
+                open_browser.assert_not_called()
+
     def test_static_render_and_embedded_template(self):
         self.assertEqual(render_md.template(), (ROOT / "template.html").read_text())
         outfile = render_md.render_file(str(self.markdown))
         document = Path(outfile).read_text(encoding="utf-8")
         self.assertIn("<p>First version</p>", document)
         args = json.dumps(
-            json.dumps({"built": str(self.markdown.stat().st_mtime_ns), "refresh": False})
+            json.dumps(
+                {"built": str(self.markdown.stat().st_mtime_ns), "refresh": False}
+            )
         )
         self.assertIn(f"JSON.parse({args})", document)
 
