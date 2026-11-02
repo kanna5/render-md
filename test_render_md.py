@@ -160,7 +160,7 @@ class PreviewTests(unittest.TestCase):
 
     def test_static_render_and_embedded_template(self):
         self.assertEqual(render_md.template(), (ROOT / "template.html").read_text())
-        outfile = render_md.render_file(str(self.markdown))
+        outfile = render_md.render_to_file(str(self.markdown))
         document = Path(outfile).read_text(encoding="utf-8")
         self.assertIn("<p>First version</p>", document)
         args = json.dumps(

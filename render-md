@@ -80,7 +80,7 @@ def template() -> str:
     return decompressed.decode("utf-8")
 
 
-def render(content: str, timestamp: int, watched: bool = False) -> str:
+def populate_tpl(content: str, timestamp: int, watched: bool = False) -> str:
     tpl = template()
     tpl = tpl.replace(CONTENT_PLACEHOLDER, content)
     tpl = tpl.replace(
@@ -92,21 +92,18 @@ def render(content: str, timestamp: int, watched: bool = False) -> str:
 
 def render_document(mdfile: str, watched: bool = False) -> tuple[int, str]:
     timestamp = os.stat(mdfile).st_mtime_ns
+    extensions = [
+        "footnotes",
+        "table",
+        "strikethrough",
+        "autolink",
+        "tagfilter",
+        "tasklist",
+    ]
     result = subprocess.run(
         [
             "cmark-gfm",
-            "-e",
-            "footnotes",
-            "-e",
-            "table",
-            "-e",
-            "strikethrough",
-            "-e",
-            "autolink",
-            "-e",
-            "tagfilter",
-            "-e",
-            "tasklist",
+            *[arg for extension in extensions for arg in ("-e", extension)],
             "-t",
             "html",
             mdfile,
@@ -116,11 +113,11 @@ def render_document(mdfile: str, watched: bool = False) -> tuple[int, str]:
         text=True,
     )
 
-    return timestamp, render(result.stdout, timestamp, watched)
+    return timestamp, populate_tpl(result.stdout, timestamp, watched)
 
 
-def render_file(mdfile: str, watched: bool = False) -> str:
-    _, document = render_document(mdfile, watched)
+def render_to_file(mdfile: str) -> str:
+    _, document = render_document(mdfile, False)
     outfile = f"{mdfile}-preview.html"
     with open(outfile, "w", encoding="utf-8") as fd:
         fd.write(document)
@@ -237,7 +234,7 @@ def main():
                 parser.error("--port must be between 0 and 65535")
             serve(mdfile, args.port, no_open=args.no_open)
         else:
-            outfile = render_file(mdfile)
+            outfile = render_to_file(mdfile)
             print(outfile)
     except FileNotFoundError as err:
         message = (
