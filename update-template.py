@@ -7,7 +7,7 @@ from pathlib import Path
 
 def main():
     root = Path(__file__).resolve().parent
-    template = (root / "tpl.html").read_bytes()
+    template = (root / "template.html").read_bytes()
     encoded = base64.b64encode(
         gzip.compress(template, mtime=0, compresslevel=9)
     ).decode("ascii")
