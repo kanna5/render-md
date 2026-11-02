@@ -1,0 +1,7 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# Generated HTML previews
+*-preview.html
