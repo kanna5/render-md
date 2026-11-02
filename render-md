@@ -3,62 +3,67 @@
 import argparse
 import base64
 import gzip
+import io
 import json
 import os
 import subprocess
 import sys
-from functools import cache
+import time
+from functools import cache, partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from typing import cast
+from urllib.parse import urlsplit
 
 CONTENT_PLACEHOLDER = r"<!-- CMARK_CONTENT -->"
 ARGS_PLACEHOLDER = r'"<!-- ARGS -->"'
 
 TPL_ENC = """
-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
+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
 """
 
 
@@ -79,7 +84,8 @@ def render(content: str, timestamp: int, watched: bool = False) -> str:
     return tpl
 
 
-def render_file(mdfile: str, watched: bool = False) -> str:
+def render_document(mdfile: str, watched: bool = False) -> tuple[int, str]:
+    timestamp = os.stat(mdfile).st_mtime_ns
     result = subprocess.run(
         [
             "cmark-gfm",
@@ -104,12 +110,74 @@ def render_file(mdfile: str, watched: bool = False) -> str:
         text=True,
     )
 
+    return timestamp, render(result.stdout, timestamp, watched)
+
+
+def render_file(mdfile: str, watched: bool = False) -> str:
+    _, document = render_document(mdfile, watched)
     outfile = f"{mdfile}-preview.html"
-    timestamp = int(os.path.getmtime(mdfile))
     with open(outfile, "w", encoding="utf-8") as fd:
-        fd.write(render(result.stdout, timestamp, watched))
+        fd.write(document)
 
     return outfile
+
+
+class PreviewHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        # Disable logging
+        pass
+
+    def send_head(self):
+        path = urlsplit(self.path).path
+        timestamp, document = cast(PreviewServer, self.server).preview
+        if path == "/latest":
+            content = str(timestamp).encode("ascii")
+            content_type = "text/plain; charset=utf-8"
+        elif path == "/":
+            content = document.encode("utf-8")
+            content_type = "text/html; charset=utf-8"
+        else:
+            return super().send_head()
+
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        return io.BytesIO(content)
+
+
+class PreviewServer(ThreadingHTTPServer):
+    def __init__(self, mdfile: str, port: int):
+        self.mdfile = os.path.abspath(mdfile)
+        self.preview = render_document(self.mdfile, watched=True)
+        self.last_checked = time.monotonic()
+        handler = partial(PreviewHandler, directory=os.path.dirname(self.mdfile))
+        super().__init__(("127.0.0.1", port), handler)
+
+    def service_actions(self):
+        now = time.monotonic()
+        if now - self.last_checked < 1:
+            return
+        self.last_checked = now
+
+        try:
+            if os.stat(self.mdfile).st_mtime_ns != self.preview[0]:
+                # Publish the page and its timestamp together, after a successful render.
+                self.preview = render_document(self.mdfile, watched=True)
+        except (OSError, subprocess.CalledProcessError) as err:
+            detail = getattr(err, "stderr", None) or str(err)
+            print(f"Failed to rebuild preview: {detail.rstrip()}", file=sys.stderr)
+
+
+def serve(mdfile: str, port: int):
+    with PreviewServer(mdfile, port) as server:
+        host, port = server.server_address[:2]
+        print(f"Serving {mdfile} at http://{host}:{port}/", flush=True)
+        try:
+            server.serve_forever(poll_interval=1)
+        except KeyboardInterrupt:
+            pass
 
 
 def main():
@@ -135,22 +203,29 @@ def main():
         print(f"not a file: {mdfile}", file=sys.stderr)
         return 1
 
-    if args.serve:
-        print(f"serve mode is not implemented yet (port: {args.port})", file=sys.stderr)
-        return 1
-
     try:
-        outfile = render_file(mdfile)
-    except FileNotFoundError:
-        print("cmark-gfm command not found", file=sys.stderr)
+        if args.serve:
+            if not 0 <= args.port <= 65535:
+                parser.error("--port must be between 0 and 65535")
+            serve(mdfile, args.port)
+        else:
+            outfile = render_file(mdfile)
+            print(outfile)
+    except FileNotFoundError as err:
+        message = (
+            "cmark-gfm command not found" if err.filename == "cmark-gfm" else str(err)
+        )
+        print(message, file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as err:
         print(err.stderr, end="", file=sys.stderr)
         return err.returncode
+    except OSError as err:
+        print(err, file=sys.stderr)
+        return 1
 
-    print(outfile)
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
