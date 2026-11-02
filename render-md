@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+
+import argparse
+import base64
+import gzip
+import json
+import os
+import subprocess
+import sys
+from functools import cache
+
+CONTENT_PLACEHOLDER = r"<!-- CMARK_CONTENT -->"
+ARGS_PLACEHOLDER = r'"<!-- ARGS -->"'
+
+TPL_ENC = """
+H4sIAAAAAAACA7VZe3PbNrb/v58C0d7MSBOIkqw4sR07e93UabrNa5um7TY39wYkQRISSNAAqEey/u77A0iRlK1s587uzojgwevg
+vM8BdX4vVpHdlpxkNpdPvzl3LyJZkV4MeDF4+g0h5xlnsQMA5twyEmVMG24vBpVNxicDMulPFiznF4OV4OtSaTsgkSosL7B4LWKb
+XcR8JSI+9h1KRCGsYHJsIib5xaxDZYWV/OkrppexWhfkreYO4/mkHq/XSFEsPUSI5vJiIHDUoBlwHGEkZymfmFX6YJPL3VSmeXIx
+iJllZ3vz9P78GcD7R1N0CnN//t39o6PM2vL+/PL+0XP81ut1sJ4HSmPR86PpdIqX33GETZ6jetPR9KQey7hIM1sPzo6aQcfIt2pT
+jwKFQzP1W6bNmvkVSNE8svtoZ6eH0M6awQbhcd3b7vV0051N676xWi15PXb/aO456cbH/TObmURIWY8UquB+7HlNZ8mw9mga17Ov
+5o6b05Nf5tPsaCo9f44KMDg+OsbQ6tHJi9PpL8enLx+7uZOHaI4ddHy6mp9+zmd+9VSO59PxfI4NNabV3G3+3D+4Ef78qlbs5CtW
+YexWcpNxbvcNwGnWnE0mUVwsTBBJVcWJZJoHkconbME2EylCM0mFzapwnDeWOI6MmRwHp8H0zox0SglyUQRYsztLwPhTLewWhGTs
+eHY0fjt7EcpvT/Pp+4e//JDlp9tfX+tn1fOX4Yvku/in+UwuL98/yB/GK31ikyQ63tjfY/b8+59Pt1Wap4ur9/P0b+/CR2K+niSL
+9+9PfjMvX6zXFxe7EyOtjFFapKK4GDBoa5urqqUHrHOtuS6VFBGIKtR4N/QfFWMG4dQCWpjJbBbMjiDBGmcjyD+W3JS9/et2y3/X
+vy5OzbPLh4/ey/zX9Mc3b6f5e1G+/OujN7//Vp3Ihz9El/l3R9V8dvX2anv6S/TDq5V8/E5dsh/5Sfjyt9+zv6lX7GoiigdplF7+
+2yXnuXra7Apa8whVvCVfmmFCQrUZG/FZFOkZYB1zjRWbJ+08pFH74RmBO5T9GbbZzZye3JrRoP2MTAmrrOrGSxbH/qCHx93ym28a
+4L9zHgtGhj28jx89LjejHrVfZaOHfHbcp+Xm9jFBJhfmgwu749YYePyxh6vFNO1o9BKdtCI9n+xy0bkjpJE401ZEkpNIMmMuBnu0
+DnaaOL83HpNnry5/+vH/nr15/fPV65/JeNwgmDQYdhqMtChtk0NyFVeSt2hE7tIaccyQRKuc/EseAOuPFJY621+YwZOdsCYT8qK3
+njTrfV6ukLN8ljWUJEpKteYxCbfEIi1owqRghptgZ9OqMLbd9r1WVWnIBfnUCn0WERYWCWFRxI2RKgVkBXZ5GVBmCIsZwX4u2yFs
+KVmUcVq/cEbS4mNlCZ+uVyrDGlEyHbGY4xVXolAUD+CcmZzi1e51SdiVH3TjW20MZVbldLMI6cbEeCQtpTCWrk1CEfwJ8AuBAoYy
+NOiVSJqLjhZ4Qabskm8py5a+K0DLSuNgwtYY2bDSMrp58ICEzGQUv88mc7CISNjjKtRMFEkVLWmYkIhmBPUKnrIotbKKeohEfCtV
+ASvkrKAwJxpHssUAu1hUmtNILiiPi10fMaQEppwtMeXaQBTdHpUkfCfMukMjoxxyqDxS13gMMBoSlSWNIho9eEAz96CbZTTbbGi0
+2XT4dA4O0dIyypfobo1lEgMkQojVQAFsf0IHvBhDYrLzJJrHNG+gZdzii+E2JOayzASNS03jBJiZcY+TTyySBLCNMhIvYEGKLkSx
+YCQuDA1FEdPPKCU6ZCpaco06g9MaxAjWMeueCGTnMYmNszWRktiCvAqGEMO6eV9TXIqN0JRv8DPo5URX4ZbqkKY8d/ZBSxX7t82U
+pkKHhPvH+YjXRofKj1G8CN9EHGYpzcY1JBEbkkjXIBZoaDs5neI5brcmmvOYm6VVJd29DaTNwURSyzoxNPkTSVluaJobABXMPYXY
+00jFnBZRiyzNuF4KHMKZhcmQVBpJUlTpkGiqHI2ApCKpZjGiIF5ldi1peo0VWqnVlmQs79jKWIFlIUp4moXGO1zQAb1J9B2ADWbJ
+JVzTgRsOsyKZKTt8iH/UB0GSbWm29QTBW5TOH1Px2NX4FF4sidAl5ESECSVZsBWjix4WN9BY+sLgt6E53hFi3yJEWh5HUtC1kAit
+WweThfMD10S+PSaLCpGvQ+d6Xp10Id0Nh8NQlsqirKFLi5/Bk+PZEJc0FJWGeqCmocUjmYUp4SES5kzg2q6BlhCGSjQr7rRluF7B
+YF234QFGIuUqJ1BVh6tiCF8IQsQ5urf0fEkBu4djEBEcjYgYzXNG19INSRa6jI+bCsl5hyvnOqr0luY0V8AnSuOCqXuj85lpUsJs
+cRotc5KrhatZBIoZwAXCYYdGtZHegaSYwWgKyIrH4NnSwpICJcWG+tY5HylEjgcjYqNMi6iAFOpYVhhhiAoXiMROOmCFohe5Zty0
+iFDtAtcjKoKB0p6NqpKDLhZT1xC12aa84CgQcO3Uc1IirCSBp6ZMDUy9VMamGglxB4CLMuuMC/AYvlc6bRK0rrYEd3WzsaRErYdm
+zTUqXFh6uUacLIHOzDocWrkMiQKFlkhl6DoNurdLmnhB4lZwQ3xKCCvQ6ABSVmXJLS171MCJfYqhZYifIOUWsaig5Zam25KKutuM
+1jZcbsEtuaZLuoxDcg1hXXc2qlGbMviAS5mcaBESrULlxEN9LEC6RZwvQD0mKstR5sJSlqBOLInuGahGoWPaEkO7+Ar3h2URF88Z
+Whgoh05ygAKWCVAANJ0d1PJzVYeCefuecVID9SZHbeJbiayzpHBI47VOzHWCp6PDUUtdk1RFZFwXSTpWLsmjw8ujGXWPA9GUxJWH
+laHuRUwVVoXohGPWIkEpx9IUyq2Lka0zti3OtawkFnnaLlE8ab8OA2uRIiWyxEZ5x5erBRtHQeiwLjzhHSENrZxkVmEBHa9CAM0q
+AG1n7EJpiwqRQsBk6AoVDH4ZWWWxJCu41drVJWvNC7I5eeTgDWhjimyuKw5f37irNt1c49fVTJ85sq+meDVDXWkXWC3y4ajrGxRP
+djj5H/NgMnpysEB0tWHB1+QVK4e9GNivHgMUt9bND1PXH5GLp3v3gRqhr0+BzK9pDh7QwehJb6XmSGdFvRQXDGB0oEf4wUG0nvow
+/fixt+9mRBv4Fg8uEH8rUTq4cz90XAcB4n+V88IGXo7vuEToUfpSyuHg1sWmhAM5PIP2kI8dIvg7nGc4DN0hnsx7HgQOFCjcAFuh
+2jKfEvS6q85gNOrfpso+mrvi24n8mctJjh1wUZ/l7zgvUQN/BD1F3MmshwP3h//dYRhPROCSX72O9lbt6WL/WJzYWkSQcjvco+fP
+gUE64cPTUWDVSxc1n+HKMRwdUu4X4smmLT56i7ebvmbvyvpLR9ONl9WuO2rvSi5IWB9gqvDljuph7ooo1GdVETc2/Q58jCgxHP7V
+G+lfc5Hhh/fcTvL3v3uXVwnx3XsXF2RQ56yBm3NIUCvVx+yhaDn3R9+9D5N6L6669d4n3xx0nB6+Hh1Bj0Vy4Wgy8PEiHewp/8/k
+w+3FH/cWnN1FBp4+fOxoqX0SJdwVLng9v/RMeeL9UI/6N144AaJh1Uh/1O33o7eMdE9bfkGjrlpFPVPtnXJItu0Xhn0bfqlY3A9n
+LZbWXiRW7EhoLbyvS9zCf+IpfA21XcjBDfd7IHDC85DHMW5hXeRErmfuNk4igdpMMl1/MuIu8QZ7JuY+Hji3unv4IUs6ZEPeUPc4
+9db4FTz7Cw2sfs8cWtfcG60/dOyvRHb5F792tOKa/NeXHXzTfP74tHfW6NbJAarjYsjMtogIwkLME1ZJe+auO6iWdRMevtzaRfyX
+mkA3arwjcbrbvxe8+vYUc9SiMbQo+H5i6ZEWBHvW/E/0S+9s/3gI4X423I/Ftecd2tUEzW+Vcp8gDnDE1kxY8larXBgewFqHfe78
+qX2nGN1BcXNHK5HLfcMh11rpr2igqQaDNdPF8ADdn54zVNKxcyB3OoGKLcMdc2dCzt/gfKRnMWef6AFEnoi7Ewe4+EoevLkdaPY9
+p58JR3fCz13h9kL7rjSpNXs3qx0MRYcqnRZRG1z/OMXe0sv/JwTdKjoCdxthEd8vCCj51JYbPSV92hO8P7HV6ZXkriJriqADn42b
+sfNJXULvfZl9uhfwmU6dY/7l3ZvXgb8hDgf+W+/lT9+/c594BwdKBVW8bbTK4+HtCsAhBKMJ7pGZz/xWV/yPInMvvdsfcL3USGm7
+aHXHL6ze3vKTmhWciKuocfVXbU0Jd941mLiLq7EDinoqcp9cz4j7/8GgiuWDVla3azn/zeOCvK6Qq/SwRrg7IXB3X1+y7Qd9sN9s
+dIx7SYQVwsrojl+vUX2qdQD9MSdSCMwZ8fAWLTe93g3xwYLsgsVdCbgo4SeHgy4muC/Myx07jhiMCpQnluXlGURSY+sf2x16Q8ls
+Op2O9v9QaIlHIXO1ghk60+YFhDRwPABn3z6c0BWS+Jm3g4OWeT6p/404n9R/ov8D6/AJR1UfAAA=
+"""
+
+
+@cache
+def template() -> str:
+    decoded = base64.b64decode(TPL_ENC)
+    decompressed = gzip.decompress(decoded)
+    return decompressed.decode("utf-8")
+
+
+def render(content: str, timestamp: int, watched: bool = False) -> str:
+    tpl = template()
+    tpl = tpl.replace(CONTENT_PLACEHOLDER, content)
+    tpl = tpl.replace(
+        ARGS_PLACEHOLDER,
+        json.dumps(json.dumps({"built": str(timestamp), "refresh": watched})),
+    )
+    return tpl
+
+
+def render_file(mdfile: str, watched: bool = False) -> str:
+    result = subprocess.run(
+        [
+            "cmark-gfm",
+            "-e",
+            "footnotes",
+            "-e",
+            "table",
+            "-e",
+            "strikethrough",
+            "-e",
+            "autolink",
+            "-e",
+            "tagfilter",
+            "-e",
+            "tasklist",
+            "-t",
+            "html",
+            mdfile,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    outfile = f"{mdfile}-preview.html"
+    timestamp = int(os.path.getmtime(mdfile))
+    with open(outfile, "w", encoding="utf-8") as fd:
+        fd.write(render(result.stdout, timestamp, watched))
+
+    return outfile
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("markdown_file", help="path to the markdown file")
+    parser.add_argument(
+        "-s",
+        "--serve",
+        action="store_true",
+        help="serve the generated HTML file and watch for changes",
+    )
+    parser.add_argument(
+        "-p",
+        "--port",
+        type=int,
+        default=3033,
+        help="port to listen on when serving (default: 3033)",
+    )
+    args = parser.parse_args()
+
+    mdfile = args.markdown_file
+    if not os.path.isfile(mdfile):
+        print(f"not a file: {mdfile}", file=sys.stderr)
+        return 1
+
+    if args.serve:
+        print(f"serve mode is not implemented yet (port: {args.port})", file=sys.stderr)
+        return 1
+
+    try:
+        outfile = render_file(mdfile)
+    except FileNotFoundError:
+        print("cmark-gfm command not found", file=sys.stderr)
+        return 1
+    except subprocess.CalledProcessError as err:
+        print(err.stderr, end="", file=sys.stderr)
+        return err.returncode
+
+    print(outfile)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

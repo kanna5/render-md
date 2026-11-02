@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Markdown Preview</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22208%22%20height%3D%22128%22%20viewBox%3D%220%200%20208%20128%22%3E%3Crect%20width%3D%22198%22%20height%3D%22118%22%20x%3D%225%22%20y%3D%225%22%20ry%3D%2210%22%20stroke%3D%22%23000%22%20stroke-width%3D%2210%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M30%2098V30h20l20%2025%2020-25h20v68H90V59L70%2084%2050%2059v39zm125%200l-30-33h20V30h20v35h20z%22%2F%3E%3C%2Fsvg%3E"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.9.0/github-markdown-light.min.css"
+      integrity="sha512-P1HblB9m0U4VIhm9yWNrCuFLbHfDdR31lkAU+m4dvr8tffc5xtZdaFGT9yugmgjEU3gYSb6i3w/fjUU8XsLHww=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css"
+      integrity="sha512-0aPQyyeZrWj9sCA46UlmWgKOP0mUipLQ6OZXu8l4IcAmD2u31EPEy9VcIMvl7SoAaKe8bLXZhYoMaE/in+gcgA=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+    <style>
+      .markdown-body {
+        box-sizing: border-box;
+        min-width: 200px;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 45px;
+      }
+
+      @media (max-width: 767px) {
+        .markdown-body {
+          padding: 15px;
+        }
+      }
+
+      .hljs[data-highlighted] {
+        padding: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <article class="markdown-body">
+      <!-- CMARK_CONTENT -->
+    </article>
+    <script type="module">
+      import hljs from "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/es/core.min.js";
+
+      // Highlight.js 11.12.0 language names, followed by their aliases.
+      const languageGroups = `
+        1c abnf accesslog actionscript,as ada angelscript,asc apache,apacheconf
+        applescript,osascript arcade arduino,ino armasm,arm
+        xml,html,xhtml,rss,atom,xjb,xsd,xsl,plist,wsf,svg asciidoc,adoc aspectj
+        autohotkey,ahk autoit avrasm awk axapta,x++ bash,sh,zsh basic bnf
+        brainfuck,bf c,h cal capnproto,capnp ceylon clean,icl,dcl
+        clojure,clj,edn clojure-repl cmake,cmake.in
+        coffeescript,coffee,cson,iced coq cos,cls cpp,cc,c++,h++,hpp,hh,hxx,cxx
+        crmsh,crm,pcmk crystal,cr csharp,cs,c# csp css d markdown,md,mkdown,mkd
+        dart delphi,dpr,dfm,pas,pascal diff,patch django,jinja dns,bind,zone
+        dockerfile,docker dos,bat,batch,cmd dsconfig dts dust,dst ebnf
+        elixir,ex,exs elm ruby,rb,gemspec,podspec,thor,irb erb erlang-repl
+        erlang,erl excel,xlsx,xls fix flix fortran,f90,f95
+        freedesktop,desktop,systemd fsharp,fs,f# gams,gms gauss,gss gcode,nc
+        gherkin,feature glsl gml go,golang golo gradle graphql,gql groovy haml
+        handlebars,hbs,html.hbs,html.handlebars,htmlbars haskell,hs haxe,hx hsp
+        http,https hy,hylang inform7,i7 ini,toml irpf90 isbl java,jsp
+        javascript,js,jsx,mjs,cjs jboss-cli,wildfly-cli json,jsonc,json5 julia
+        julia-repl,jldoctest kotlin,kt,kts,ktm,ktx lasso,ls,lassoscript
+        latex,tex ldif leaf less lisp livecodeserver livescript,ls llvm lsl
+        lua,pluto makefile,mk,mak,make mathematica,mma,wl matlab maxima mel
+        mercury,m,moo mipsasm,mips mizar perl,pl,pm mojolicious monkey
+        moonscript,moon n1ql nestedtext,nt nginx,nginxconf nim nix,nixos
+        node-repl nsis objectivec,mm,objc,obj-c,obj-c++,objective-c++ ocaml,ml
+        openscad,scad oxygene parser3 pf,pf.conf pgsql,postgres,postgresql php
+        php-template plaintext,text,txt pony powershell,pwsh,ps,ps1
+        processing,pde profile prolog properties protobuf,proto puppet,pp
+        purebasic,pb,pbi python,py,gyp,ipython python-repl,pycon q,k,kdb qml,qt
+        r reasonml,re rib roboconf,graph,instances routeros,mikrotik rsl
+        ruleslanguage rust,rs sas scala scheme,scm scilab,sci scss
+        shell,console,shellsession smali smalltalk,st sml,ml sqf sql
+        stan,stanfuncs stata,do,ado step21,p21,step,stp stylus,styl subunit
+        swift taggerscript yaml,yml tap tcl,tk thrift tp twig,craftcms
+        typescript,ts,tsx,mts,cts vala vbnet,vb vbscript,vbs vbscript-html
+        verilog,v,sv,svh vhdl vim wasm wren x86asm xl,tao xquery,xpath,xq,xqm
+        zephir,zep
+      `
+        .trim()
+        .split(/\s+/);
+      const languages = new Map(
+        languageGroups.flatMap((group) => {
+          const names = group.split(",");
+          return names.map((name) => [name, names[0]]);
+        }),
+      );
+      const codeBlocks = [
+        ...document.querySelectorAll(".markdown-body pre code"),
+      ]
+        .filter((block) => !block.matches(".nohighlight, .no-highlight"))
+        .map((block) => {
+          const languageClass = [...block.classList].find((name) =>
+            /^language-/i.test(name),
+          );
+          const language = languages.get(languageClass?.slice(9).toLowerCase());
+          return { block, language, languageClass };
+        })
+        .filter(({ language }) => language);
+
+      function subLanguages(mode, found = new Set(), seen = new Set()) {
+        if (!mode || typeof mode !== "object" || seen.has(mode)) {
+          return found;
+        }
+        seen.add(mode);
+        const names =
+          typeof mode.subLanguage === "string"
+            ? [mode.subLanguage]
+            : mode.subLanguage || [];
+        names.forEach((name) => found.add(name));
+        Object.values(mode).forEach((value) =>
+          subLanguages(value, found, seen),
+        );
+        return found;
+      }
+
+      const languageLoads = new Map();
+      function loadLanguage(language) {
+        // Register before loading embedded languages to allow circular references.
+        if (hljs.getLanguage(language)) {
+          return;
+        }
+        if (!languageLoads.has(language)) {
+          languageLoads.set(
+            language,
+            import(
+              `https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/es/languages/${language}.min.js`
+            )
+              .then(async ({ default: grammar }) => {
+                hljs.registerLanguage(language, grammar);
+                const dependencies = [
+                  ...subLanguages(hljs.getLanguage(language)),
+                ]
+                  .map((name) => languages.get(name))
+                  .filter(Boolean);
+                await Promise.all(dependencies.map(loadLanguage));
+              })
+              .catch((error) => {
+                console.warn(
+                  `Failed to load syntax highlighting for ${language}:`,
+                  error,
+                );
+              }),
+          );
+        }
+        return languageLoads.get(language);
+      }
+
+      await Promise.all(
+        codeBlocks.map(({ language }) => loadLanguage(language)),
+      );
+      codeBlocks.forEach(({ block, language, languageClass }) => {
+        if (hljs.getLanguage(language)) {
+          block.classList.replace(languageClass, `language-${language}`);
+          hljs.highlightElement(block);
+        }
+      });
+    </script>
+    <script>
+      const args = JSON.parse("<!-- ARGS -->");
+
+      function onPageLoaded() {
+        if (args.refresh !== true) {
+          return;
+        }
+
+        setInterval(async () => {
+          try {
+            const response = await fetch("/latest", { cache: "no-store" });
+            const latest = Number(await response.text());
+
+            if (latest !== args.built) {
+              window.location.reload();
+            }
+          } catch (error) {
+            console.error("Failed to check latest build timestamp:", error);
+          }
+        }, 1000);
+      }
+      window.addEventListener("load", onPageLoaded, { once: true });
+    </script>
+  </body>
+</html>
