@@ -7,11 +7,14 @@ A single-file Python script that renders Markdown previews like GitHub.
 Requires Python 3.9+ and [cmark-gfm](https://github.com/github/cmark-gfm) on
 your `PATH` (install `cmark-gfm` with your package manager).
 
-The generated page loads CSS and JavaScript from [cdnjs](https://cdnjs.com/):
+The generated page loads CSS and JavaScript from
+[jsDelivr](https://www.jsdelivr.com/):
 
 - [github-markdown-css](https://github.com/sindresorhus/github-markdown-css) for
   Markdown styling.
-- [highlight.js](https://highlightjs.org/) for syntax highlighting.
+- [highlight.js](https://highlightjs.org/) for syntax highlighting, loaded on
+  demand.
+- [Pele](https://pele.run/) for Mermaid diagrams, loaded on demand.
 
 ## Usage
 

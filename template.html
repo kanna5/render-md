@@ -11,15 +11,8 @@
     />
     <link
       rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.9.0/github-markdown-light.min.css"
-      integrity="sha512-P1HblB9m0U4VIhm9yWNrCuFLbHfDdR31lkAU+m4dvr8tffc5xtZdaFGT9yugmgjEU3gYSb6i3w/fjUU8XsLHww=="
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/styles/github.min.css"
-      integrity="sha512-0aPQyyeZrWj9sCA46UlmWgKOP0mUipLQ6OZXu8l4IcAmD2u31EPEy9VcIMvl7SoAaKe8bLXZhYoMaE/in+gcgA=="
+      href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.9.0/github-markdown-light.css"
+      integrity="sha512-98hvadaWaBkOocoSiv9fsCWjARw76ouFE7C6hSV3Rtf1urCwQbn5QiDMGJwo+g1pa/Z/2P8qIlNf/TEs+L6bDg=="
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     />
@@ -41,6 +34,10 @@
       .hljs[data-highlighted] {
         padding: 0;
       }
+
+      .markdown-body .mermaid {
+        margin-bottom: 16px;
+      }
     </style>
   </head>
   <body>
@@ -48,8 +45,6 @@
       <!-- CMARK_CONTENT -->
     </article>
     <script type="module">
-      import hljs from "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/es/core.min.js";
-
       // Highlight.js 11.12.0 language names, followed by their aliases.
       const languageGroups = `
         1c abnf accesslog actionscript,as ada angelscript,asc apache,apacheconf
@@ -96,18 +91,22 @@
           return names.map((name) => [name, names[0]]);
         }),
       );
-      const codeBlocks = [
-        ...document.querySelectorAll(".markdown-body pre code"),
-      ]
+      const blocks = [...document.querySelectorAll(".markdown-body pre code")]
         .filter((block) => !block.matches(".nohighlight, .no-highlight"))
         .map((block) => {
           const languageClass = [...block.classList].find((name) =>
             /^language-/i.test(name),
           );
-          const language = languages.get(languageClass?.slice(9).toLowerCase());
+          const name = languageClass?.slice(9).toLowerCase();
+          const language = languages.get(name) || name;
           return { block, language, languageClass };
-        })
-        .filter(({ language }) => language);
+        });
+      const codeBlocks = blocks.filter(({ language }) =>
+        languages.has(language),
+      );
+      const mermaidBlocks = blocks.filter(
+        ({ language }) => language === "mermaid",
+      );
 
       function subLanguages(mode, found = new Set(), seen = new Set()) {
         if (!mode || typeof mode !== "object" || seen.has(mode)) {
@@ -125,47 +124,87 @@
         return found;
       }
 
-      const languageLoads = new Map();
-      function loadLanguage(language) {
-        // Register before loading embedded languages to allow circular references.
-        if (hljs.getLanguage(language)) {
+      async function highlightCode() {
+        if (!codeBlocks.length) {
           return;
         }
-        if (!languageLoads.has(language)) {
-          languageLoads.set(
-            language,
-            import(
-              `https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.12.0/es/languages/${language}.min.js`
-            )
-              .then(async ({ default: grammar }) => {
-                hljs.registerLanguage(language, grammar);
-                const dependencies = [
-                  ...subLanguages(hljs.getLanguage(language)),
-                ]
-                  .map((name) => languages.get(name))
-                  .filter(Boolean);
-                await Promise.all(dependencies.map(loadLanguage));
-              })
-              .catch((error) => {
-                console.warn(
-                  `Failed to load syntax highlighting for ${language}:`,
-                  error,
-                );
-              }),
-          );
+
+        const stylesheet = document.createElement("link");
+        stylesheet.rel = "stylesheet";
+        stylesheet.href =
+          "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/styles/github.min.css";
+        stylesheet.integrity =
+          "sha512-0aPQyyeZrWj9sCA46UlmWgKOP0mUipLQ6OZXu8l4IcAmD2u31EPEy9VcIMvl7SoAaKe8bLXZhYoMaE/in+gcgA==";
+        stylesheet.crossOrigin = "anonymous";
+        stylesheet.referrerPolicy = "no-referrer";
+        document.head.append(stylesheet);
+
+        const { default: hljs } =
+          await import("https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/core.min.js");
+        const languageLoads = new Map();
+        function loadLanguage(language) {
+          // Register before loading embedded languages to allow circular references.
+          if (hljs.getLanguage(language)) {
+            return;
+          }
+          if (!languageLoads.has(language)) {
+            languageLoads.set(
+              language,
+              import(
+                `https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/languages/${language}.min.js`
+              )
+                .then(async ({ default: grammar }) => {
+                  hljs.registerLanguage(language, grammar);
+                  const dependencies = [
+                    ...subLanguages(hljs.getLanguage(language)),
+                  ]
+                    .map((name) => languages.get(name))
+                    .filter(Boolean);
+                  await Promise.all(dependencies.map(loadLanguage));
+                })
+                .catch((error) => {
+                  console.warn(
+                    `Failed to load syntax highlighting for ${language}:`,
+                    error,
+                  );
+                }),
+            );
+          }
+          return languageLoads.get(language);
         }
-        return languageLoads.get(language);
+
+        await Promise.all(
+          codeBlocks.map(({ language }) => loadLanguage(language)),
+        );
+        codeBlocks.forEach(({ block, language, languageClass }) => {
+          if (hljs.getLanguage(language)) {
+            block.classList.replace(languageClass, `language-${language}`);
+            hljs.highlightElement(block);
+          }
+        });
       }
 
-      await Promise.all(
-        codeBlocks.map(({ language }) => loadLanguage(language)),
-      );
-      codeBlocks.forEach(({ block, language, languageClass }) => {
-        if (hljs.getLanguage(language)) {
-          block.classList.replace(languageClass, `language-${language}`);
-          hljs.highlightElement(block);
+      async function renderDiagrams() {
+        if (!mermaidBlocks.length) {
+          return;
         }
-      });
+
+        const { mount } =
+          await import("https://cdn.jsdelivr.net/npm/pele@1.6.0/dist/pele.js");
+        mermaidBlocks.forEach(({ block }) => {
+          const container = document.createElement("div");
+          container.className = "mermaid";
+          block.parentElement.replaceWith(container);
+          mount(container, block.textContent);
+        });
+      }
+
+      highlightCode().catch((error) =>
+        console.warn("Failed to load syntax highlighting:", error),
+      );
+      renderDiagrams().catch((error) =>
+        console.warn("Failed to load Mermaid diagrams:", error),
+      );
     </script>
     <script>
       const args = JSON.parse("<!-- ARGS -->");
