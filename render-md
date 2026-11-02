@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -172,11 +173,25 @@ class PreviewServer(ThreadingHTTPServer):
             print(f"Failed to rebuild preview: {detail.rstrip()}", file=sys.stderr)
 
 
-def serve(mdfile: str, port: int):
+def open_browser(url: str):
+    try:
+        if sys.platform == "win32":
+            os.startfile(url)
+        else:
+            opener = "open" if sys.platform == "darwin" else "xdg-open"
+            subprocess.run([opener, url], check=True)
+    except (OSError, subprocess.CalledProcessError) as err:
+        print(f"Could not open browser: {err}", file=sys.stderr, flush=True)
+
+
+def serve(mdfile: str, port: int, no_open: bool = False):
     with PreviewServer(mdfile, port) as server:
         host, port = server.server_address[:2]
-        print(f"Serving {mdfile} at http://{host}:{port}/", flush=True)
+        url = f"http://{host}:{port}/"
+        print(f"Serving {mdfile} at {url}", flush=True)
         try:
+            if not no_open:
+                threading.Thread(target=open_browser, args=(url,), daemon=True).start()
             server.serve_forever(poll_interval=1)
         except KeyboardInterrupt:
             pass
@@ -189,7 +204,12 @@ def main():
         "-s",
         "--serve",
         action="store_true",
-        help="serve the generated HTML file and watch for changes",
+        help="serve the preview, open it in a browser, and watch for changes",
+    )
+    parser.add_argument(
+        "--no-open",
+        action="store_true",
+        help="do not open a browser when serving",
     )
     parser.add_argument(
         "-p",
@@ -209,7 +229,7 @@ def main():
         if args.serve:
             if not 0 <= args.port <= 65535:
                 parser.error("--port must be between 0 and 65535")
-            serve(mdfile, args.port)
+            serve(mdfile, args.port, no_open=args.no_open)
         else:
             outfile = render_file(mdfile)
             print(outfile)
