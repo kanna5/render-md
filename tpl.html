@@ -176,6 +176,10 @@
         }
 
         setInterval(async () => {
+          if (document.hidden || !document.hasFocus()) {
+            return;
+          }
+
           try {
             const response = await fetch("/latest", { cache: "no-store" });
             if (!response.ok) {
