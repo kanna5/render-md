@@ -9,7 +9,6 @@ import os
 import subprocess
 import sys
 import threading
-import time
 from functools import cache, partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from typing import cast
@@ -131,15 +130,16 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = urlsplit(self.path).path
-        timestamp, document = cast(PreviewServer, self.server).preview
+        if path not in ("/", "/latest"):
+            return super().send_head()
+
+        timestamp, document = cast(PreviewServer, self.server).get_preview()
         if path == "/latest":
             content = str(timestamp).encode("ascii")
             content_type = "text/plain; charset=utf-8"
-        elif path == "/":
+        else:
             content = document.encode("utf-8")
             content_type = "text/html; charset=utf-8"
-        else:
-            return super().send_head()
 
         self.send_response(200)
         self.send_header("Content-Type", content_type)
@@ -153,24 +153,25 @@ class PreviewServer(ThreadingHTTPServer):
     def __init__(self, mdfile: str, port: int):
         self.mdfile = os.path.abspath(mdfile)
         self.preview = render_document(self.mdfile, watched=True)
-        self.last_checked = time.monotonic()
+        self.preview_lock = threading.Lock()
         handler = partial(PreviewHandler, directory=os.path.dirname(self.mdfile))
         super().__init__(("127.0.0.1", port), handler)
 
-    def service_actions(self):
-        now = time.monotonic()
-        if now - self.last_checked < 1:
-            return
-        self.last_checked = now
-
-        try:
-            if os.stat(self.mdfile).st_mtime_ns != self.preview[0]:
-                print(f"Rebuilding preview: {self.mdfile}", file=sys.stderr, flush=True)
-                # Publish the page and its timestamp together, after a successful render.
-                self.preview = render_document(self.mdfile, watched=True)
-        except (OSError, subprocess.CalledProcessError) as err:
-            detail = getattr(err, "stderr", None) or str(err)
-            print(f"Failed to rebuild preview: {detail.rstrip()}", file=sys.stderr)
+    def get_preview(self) -> tuple[int, str]:
+        with self.preview_lock:
+            try:
+                if os.stat(self.mdfile).st_mtime_ns != self.preview[0]:
+                    print(
+                        f"Rebuilding preview: {self.mdfile}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    # Publish the page and its timestamp together, after a successful render.
+                    self.preview = render_document(self.mdfile, watched=True)
+            except (OSError, subprocess.CalledProcessError) as err:
+                detail = getattr(err, "stderr", None) or str(err)
+                print(f"Failed to rebuild preview: {detail.rstrip()}", file=sys.stderr)
+            return self.preview
 
 
 def open_browser(url: str):
@@ -192,7 +193,7 @@ def serve(mdfile: str, port: int, no_open: bool = False):
         try:
             if not no_open:
                 threading.Thread(target=open_browser, args=(url,), daemon=True).start()
-            server.serve_forever(poll_interval=1)
+            server.serve_forever()
         except KeyboardInterrupt:
             pass
 

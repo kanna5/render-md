@@ -10,6 +10,7 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
@@ -80,7 +81,9 @@ class PreviewTests(unittest.TestCase):
         self.server = render_md.PreviewServer(str(self.markdown), 0)
         self.addCleanup(self.server.server_close)
         thread = threading.Thread(
-            target=self.server.serve_forever, kwargs={"poll_interval": 1}, daemon=True
+            target=self.server.serve_forever,
+            kwargs={"poll_interval": 0.05},
+            daemon=True,
         )
         thread.start()
         self.addCleanup(thread.join)
@@ -90,14 +93,6 @@ class PreviewTests(unittest.TestCase):
     def get(self, path="/", method="GET"):
         with urlopen(Request(self.url + path, method=method), timeout=3) as response:
             return response.headers, response.read().decode("utf-8")
-
-    def wait_for_timestamp(self, timestamp):
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            if self.get("/latest")[1] == str(timestamp):
-                return
-            time.sleep(0.05)
-        self.fail("Preview did not update after the modification time changed")
 
     def run_main(self, *arguments):
         argv = ["render-md", *arguments, str(self.markdown)]
@@ -196,22 +191,72 @@ class PreviewTests(unittest.TestCase):
         self.addCleanup(missing.exception.close)
         self.assertEqual(missing.exception.code, 404)
 
-    def test_polls_mtime_including_subsecond_and_backwards_changes(self):
+    def test_rebuilds_only_on_preview_requests(self):
+        (self.root / "asset.txt").write_text("local asset", encoding="utf-8")
+        self.start_server()
+        timestamp = self.markdown.stat().st_mtime_ns + 100_000_000
+        self.markdown.write_text("Second version", encoding="utf-8")
+        os.utime(self.markdown, ns=(timestamp, timestamp))
+
+        time.sleep(1.2)
+        self.assertEqual(self.converter.call_count, 1)
+        self.assertEqual(self.get("/asset.txt")[1], "local asset")
+        self.assertEqual(self.converter.call_count, 1)
+
+        self.assertEqual(self.get("/latest?check=1")[1], str(timestamp))
+        self.assertIn("Second version", self.get()[1])
+        self.assertEqual(self.converter.call_count, 2)
+
+    def test_requests_check_mtime_including_subsecond_and_backwards_changes(self):
         self.start_server()
         timestamp = self.markdown.stat().st_mtime_ns
         # Changing only the contents must not trigger a rebuild.
         self.markdown.write_text("Second version", encoding="utf-8")
         os.utime(self.markdown, ns=(timestamp, timestamp))
-        time.sleep(1.2)
-        self.assertEqual(self.converter.call_count, 1)
         self.assertIn("First version", self.get()[1])
+        self.assertEqual(self.get("/latest")[1], str(timestamp))
+        self.assertEqual(self.converter.call_count, 1)
 
-        for changed in (timestamp + 100_000_000, timestamp - 100_000_000):
-            with self.subTest(timestamp=changed):
-                self.markdown.write_text(f"Version {changed}", encoding="utf-8")
-                os.utime(self.markdown, ns=(changed, changed))
-                self.wait_for_timestamp(changed)
-                self.assertIn(f"Version {changed}", self.get()[1])
+        for path in ("/?preview=1", "/latest?check=1"):
+            for changed in (timestamp + 100_000_000, timestamp - 100_000_000):
+                with self.subTest(path=path, timestamp=changed):
+                    self.markdown.write_text(f"Version {changed}", encoding="utf-8")
+                    os.utime(self.markdown, ns=(changed, changed))
+                    _, content = self.get(path)
+                    if path.startswith("/latest"):
+                        self.assertEqual(content, str(changed))
+                    else:
+                        self.assertIn(f"Version {changed}", content)
+                    self.assertEqual(self.get("/latest")[1], str(changed))
+                    self.assertIn(f"Version {changed}", self.get()[1])
+        self.assertEqual(self.converter.call_count, 5)
+
+    def test_concurrent_preview_requests_share_one_rebuild(self):
+        self.start_server()
+        timestamp = self.markdown.stat().st_mtime_ns + 100_000_000
+        self.markdown.write_text("Second version", encoding="utf-8")
+        os.utime(self.markdown, ns=(timestamp, timestamp))
+
+        def slow_convert(command, **kwargs):
+            time.sleep(0.1)
+            return self.convert(command, **kwargs)
+
+        self.converter.side_effect = slow_convert
+        paths = ("/", "/latest") * 3
+        ready = threading.Barrier(len(paths))
+
+        def request(path):
+            ready.wait(timeout=3)
+            return self.get(path)[1]
+
+        with ThreadPoolExecutor(max_workers=len(paths)) as clients:
+            responses = list(clients.map(request, paths))
+        for path, content in zip(paths, responses):
+            if path == "/latest":
+                self.assertEqual(content, str(timestamp))
+            else:
+                self.assertIn("Second version", content)
+        self.assertEqual(self.converter.call_count, 2)
 
     def test_failed_rebuild_and_missing_source_keep_last_preview(self):
         self.start_server()
@@ -224,20 +269,18 @@ class PreviewTests(unittest.TestCase):
         self.markdown.write_text("Recovered version", encoding="utf-8")
         os.utime(self.markdown, ns=(changed, changed))
         with contextlib.redirect_stderr(io.StringIO()) as errors:
-            time.sleep(1.2)
-            self.assertIn("conversion failed", errors.getvalue())
             self.assertEqual(self.get("/latest")[1], str(timestamp))
+            self.assertIn("conversion failed", errors.getvalue())
             self.assertEqual(self.get()[1], original)
 
             self.markdown.unlink()
-            time.sleep(1.2)
             self.assertEqual(self.get("/latest")[1], str(timestamp))
             self.assertEqual(self.get()[1], original)
 
             self.converter.side_effect = self.convert
             self.markdown.write_text("Recovered version", encoding="utf-8")
             os.utime(self.markdown, ns=(changed, changed))
-            self.wait_for_timestamp(changed)
+            self.assertEqual(self.get("/latest")[1], str(changed))
         self.assertIn("Recovered version", self.get()[1])
 
 
