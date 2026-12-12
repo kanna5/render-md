@@ -38,6 +38,20 @@
       .markdown-body .mermaid {
         margin-bottom: 16px;
       }
+
+      .mermaid > div.pele.pele-zoom {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 150ms ease-in-out,
+          visibility 0s linear 150ms;
+      }
+
+      .mermaid:hover > div.pele.pele-zoom {
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+      }
     </style>
   </head>
   <body>
