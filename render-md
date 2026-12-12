@@ -2,9 +2,9 @@
 
 import argparse
 import base64
-import gzip
 import io
 import json
+import lzma
 import os
 import subprocess
 import sys
@@ -76,7 +76,7 @@ ticP9vYvVxJfHKMmC3j8fURWKg30yoNGCeI4JV3gdrd3P2rfmJNltpXlfTKSOLvBpjzTN9v59jyEDHoV
 @cache
 def template() -> str:
     decoded = base64.b64decode(TPL_ENC)
-    decompressed = gzip.decompress(decoded)
+    decompressed = lzma.decompress(decoded)
     return decompressed.decode("utf-8")
 
 
