@@ -1,5 +1,5 @@
 import base64
-import gzip
+import lzma
 import re
 import textwrap
 from pathlib import Path
@@ -8,9 +8,7 @@ from pathlib import Path
 def main():
     root = Path(__file__).resolve().parent
     template = (root / "template.html").read_bytes()
-    encoded = base64.b64encode(
-        gzip.compress(template, mtime=0, compresslevel=9)
-    ).decode("ascii")
+    encoded = base64.b64encode(lzma.compress(template, preset=9)).decode("ascii")
     replacement = 'TPL_ENC = """\n' + "\n".join(textwrap.wrap(encoded, 100)) + '\n"""'
 
     script = root / "render-md"

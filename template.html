@@ -208,31 +208,51 @@
     </script>
     <script>
       const args = JSON.parse("<!-- ARGS -->");
+      let refreshErrs = 0;
+
+      const refreshFn = async () => {
+        if (document.hidden) {
+          scheduleNextRefresh();
+          return;
+        }
+
+        try {
+          const response = await fetch("/latest", {
+            cache: "no-store",
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!response.ok) {
+            throw new Error(`server returned ${response.status}`);
+          }
+
+          const latest = (await response.text()).trim();
+          if (latest !== args.built) {
+            return window.location.reload();
+          }
+          refreshErrs = 0;
+        } catch (error) {
+          console.error("Failed to check latest build timestamp:", error);
+          refreshErrs += 1;
+        }
+
+        if (refreshErrs >= 10) {
+          console.error(
+            "Too many errors. The server may have gone away? Stopping refresh.",
+          );
+          return;
+        }
+        scheduleNextRefresh();
+      };
+
+      function scheduleNextRefresh() {
+        return setTimeout(refreshFn, 1000);
+      }
 
       function onPageLoaded() {
         if (args.refresh !== true) {
           return;
         }
-
-        setInterval(async () => {
-          if (document.hidden || !document.hasFocus()) {
-            return;
-          }
-
-          try {
-            const response = await fetch("/latest", { cache: "no-store" });
-            if (!response.ok) {
-              return;
-            }
-            const latest = (await response.text()).trim();
-
-            if (latest !== args.built) {
-              window.location.reload();
-            }
-          } catch (error) {
-            console.error("Failed to check latest build timestamp:", error);
-          }
-        }, 1000);
+        scheduleNextRefresh();
       }
       window.addEventListener("load", onPageLoaded, { once: true });
     </script>
