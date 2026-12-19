@@ -87,7 +87,13 @@
     <article class="markdown-body">
       <!-- CMARK_CONTENT -->
     </article>
-    <script type="module">
+    <script
+      src="https://cdn.jsdelivr.net/npm/anchor-js@5.0.0/anchor.min.js"
+      integrity="sha256-aQmOEF2ZD4NM/xt4hthzREIo/2PFkOX/g01WjxEV7Ys="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script type="module" crossorigin="anonymous" referrerpolicy="no-referrer">
       // Highlight.js 11.12.0 language names, followed by their aliases.
       const languageGroups = `
         1c abnf accesslog actionscript,as ada angelscript,asc apache,apacheconf
@@ -315,6 +321,7 @@
         scheduleNextRefresh();
       }
       window.addEventListener("load", onPageLoaded, { once: true });
+      anchors.add();
     </script>
   </body>
 </html>
