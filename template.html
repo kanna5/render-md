@@ -94,39 +94,37 @@
       referrerpolicy="no-referrer"
     ></script>
     <script type="module" crossorigin="anonymous" referrerpolicy="no-referrer">
-      // Highlight.js 11.12.0 language names, followed by their aliases.
+      // Highlight.js 11.13.0 language names, followed by their aliases.
       const languageGroups = `
         1c abnf accesslog actionscript,as ada angelscript,asc apache,apacheconf
         applescript,osascript arcade arduino,ino armasm,arm
         xml,html,xhtml,rss,atom,xjb,xsd,xsl,plist,wsf,svg asciidoc,adoc aspectj
-        autohotkey,ahk autoit avrasm awk axapta,x++ bash,sh,zsh basic bnf
-        brainfuck,bf c,h cal capnproto,capnp ceylon clean,icl,dcl
-        clojure,clj,edn clojure-repl cmake,cmake.in
-        coffeescript,coffee,cson,iced coq cos,cls cpp,cc,c++,h++,hpp,hh,hxx,cxx
-        crmsh,crm,pcmk crystal,cr csharp,cs,c# csp css d markdown,md,mkdown,mkd
-        dart delphi,dpr,dfm,pas,pascal diff,patch django,jinja dns,bind,zone
-        dockerfile,docker dos,bat,batch,cmd dsconfig dts dust,dst ebnf
-        elixir,ex,exs elm ruby,rb,gemspec,podspec,thor,irb erb erlang-repl
-        erlang,erl excel,xlsx,xls fix flix fortran,f90,f95
-        freedesktop,desktop,systemd fsharp,fs,f# gams,gms gauss,gss gcode,nc
-        gherkin,feature glsl gml go,golang golo gradle graphql,gql groovy haml
+        autohotkey,ahk autoit avrasm awk axapta,x++ bash,sh,zsh basic bnf brainfuck,bf
+        c,h cal capnproto,capnp ceylon clean,icl,dcl clojure,clj,edn clojure-repl
+        cmake,cmake.in coffeescript,coffee,cson,iced coq,rocq cos,cls
+        cpp,cc,c++,h++,hpp,hh,hxx,cxx crmsh,crm,pcmk crystal,cr csharp,cs,c# csp css d
+        markdown,md,mkdown,mkd dart delphi,dpr,dfm,pas,pascal diff,patch django,jinja
+        dns,bind,zone dockerfile,docker dos,bat,batch,cmd dsconfig dts dust,dst ebnf
+        elixir,ex,exs elm ruby,rb,gemspec,podspec,thor,irb erb erlang-repl erlang,erl
+        excel,xlsx,xls fix flix fortran,f90,f95 freedesktop,desktop,systemd
+        fsharp,fs,f# gams,gms gauss,gss gcode,nc gherkin,feature glsl gml go,golang
+        golo gradle graphql,gql groovy haml
         handlebars,hbs,html.hbs,html.handlebars,htmlbars haskell,hs haxe,hx hsp
         http,https hy,hylang inform7,i7 ini,toml irpf90 isbl java,jsp
         javascript,js,jsx,mjs,cjs jboss-cli,wildfly-cli json,jsonc,json5 julia
-        julia-repl,jldoctest kotlin,kt,kts,ktm,ktx lasso,ls,lassoscript
-        latex,tex ldif leaf less lisp livecodeserver livescript,ls llvm lsl
-        lua,pluto makefile,mk,mak,make mathematica,mma,wl matlab maxima mel
-        mercury,m,moo mipsasm,mips mizar perl,pl,pm mojolicious monkey
-        moonscript,moon n1ql nestedtext,nt nginx,nginxconf nim nix,nixos
-        node-repl nsis objectivec,mm,objc,obj-c,obj-c++,objective-c++ ocaml,ml
+        julia-repl,jldoctest kotlin,kt,kts,ktm,ktx lasso,ls,lassoscript latex,tex ldif
+        leaf less lisp livecodeserver livescript,ls llvm lsl lua,pluto
+        makefile,mk,mak,make mathematica,mma,wl matlab maxima mel mercury,m,moo
+        mipsasm,mips mizar perl,pl,pm mojolicious monkey moonscript,moon n1ql
+        nestedtext,nt nginx,nginxconf nim nix,nixos node-repl nsis
+        objectivec,mm,objc,obj-c,obj-c++,objective-c++ ocaml,ml odin,odinlang
         openscad,scad oxygene parser3 pf,pf.conf pgsql,postgres,postgresql php
-        php-template plaintext,text,txt pony powershell,pwsh,ps,ps1
-        processing,pde profile prolog properties protobuf,proto puppet,pp
-        purebasic,pb,pbi python,py,gyp,ipython python-repl,pycon q,k,kdb qml,qt
-        r reasonml,re rib roboconf,graph,instances routeros,mikrotik rsl
-        ruleslanguage rust,rs sas scala scheme,scm scilab,sci scss
-        shell,console,shellsession smali smalltalk,st sml,ml sqf sql
-        stan,stanfuncs stata,do,ado step21,p21,step,stp stylus,styl subunit
+        php-template plaintext,text,txt pony powershell,pwsh,ps,ps1 processing,pde
+        profile prolog properties protobuf,proto puppet,pp purebasic,pb,pbi
+        python,py,gyp,ipython python-repl,pycon q,k,kdb qml,qt r reasonml,re rib
+        roboconf,graph,instances routeros,mikrotik rsl ruleslanguage rust,rs sas scala
+        scheme,scm scilab,sci scss shell,console,shellsession smali smalltalk,st sml,ml
+        sqf sql stan,stanfuncs stata,do,ado step21,p21,step,stp stylus,styl subunit
         swift taggerscript yaml,yml tap tcl,tk thrift tp twig,craftcms
         typescript,ts,tsx,mts,cts vala vbnet,vb vbscript,vbs vbscript-html
         verilog,v,sv,svh vhdl vim wasm wren x86asm xl,tao xquery,xpath,xq,xqm
@@ -181,7 +179,7 @@
         const stylesheet = document.createElement("link");
         stylesheet.rel = "stylesheet";
         stylesheet.href =
-          "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/styles/github.min.css";
+          "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.13.0/styles/github.min.css";
         stylesheet.integrity =
           "sha512-0aPQyyeZrWj9sCA46UlmWgKOP0mUipLQ6OZXu8l4IcAmD2u31EPEy9VcIMvl7SoAaKe8bLXZhYoMaE/in+gcgA==";
         stylesheet.crossOrigin = "anonymous";
@@ -189,7 +187,7 @@
         document.head.append(stylesheet);
 
         const { default: hljs } =
-          await import("https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/core.min.js");
+          await import("https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.13.0/es/core.min.js");
         const languageLoads = new Map();
         function loadLanguage(language) {
           // Register before loading embedded languages to allow circular references.
@@ -200,7 +198,7 @@
             languageLoads.set(
               language,
               import(
-                `https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/languages/${language}.min.js`
+                `https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.13.0/es/languages/${language}.min.js`
               )
                 .then(async ({ default: grammar }) => {
                   hljs.registerLanguage(language, grammar);
@@ -239,7 +237,7 @@
         }
 
         const { mount } =
-          await import("https://cdn.jsdelivr.net/npm/pele@1.6.0/dist/pele.js");
+          await import("https://cdn.jsdelivr.net/npm/pele@1.13.0/dist/pele.js");
         mermaidBlocks.forEach(({ block }) => {
           const container = document.createElement("div");
           container.className = "mermaid";
