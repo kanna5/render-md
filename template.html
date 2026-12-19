@@ -36,6 +36,30 @@
         }
       }
 
+      /* Let headers stick to the viewport instead of the table's scroll box. */
+      .markdown-body table {
+        display: table;
+        overflow: visible;
+      }
+
+      /* Measure the available page width without including the scrollbar. */
+      body.wide-tables {
+        container-type: inline-size;
+      }
+
+      .wide-tables .markdown-body > table {
+        width: calc(100cqw - 16px);
+        max-width: none;
+        margin-inline: calc(50% - 50cqw + 8px);
+      }
+
+      .markdown-body thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: var(--bgColor-default, #fff);
+      }
+
       .hljs[data-highlighted] {
         padding: 0;
       }
@@ -226,6 +250,23 @@
       );
     </script>
     <script>
+      document.addEventListener("keydown", (event) => {
+        if (
+          event.key !== "w" ||
+          event.repeat ||
+          event.defaultPrevented ||
+          event.isComposing ||
+          event.ctrlKey ||
+          event.altKey ||
+          event.metaKey ||
+          event.target.isContentEditable ||
+          event.target.matches?.("input, textarea, select")
+        ) {
+          return;
+        }
+        document.body.classList.toggle("wide-tables");
+      });
+
       const args = JSON.parse("<!-- ARGS -->");
       let refreshErrs = 0;
 
