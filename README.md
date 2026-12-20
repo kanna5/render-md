@@ -12,9 +12,13 @@ The generated page loads CSS and JavaScript from
 
 - [github-markdown-css](https://github.com/sindresorhus/github-markdown-css) for
   Markdown styling.
+- [AnchorJS](https://www.bryanbraun.com/anchorjs/) for generating links for
+  Markdown headings.
 - [highlight.js](https://highlightjs.org/) for syntax highlighting, loaded on
   demand.
 - [Pele](https://pele.run/) for Mermaid diagrams, loaded on demand.
+- [MathJax](https://www.mathjax.org/) for rendering math expressions, loaded on
+  demand.
 
 ## Usage
 

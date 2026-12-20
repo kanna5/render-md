@@ -12,7 +12,7 @@
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/github-markdown-css@5.9.0/github-markdown-light.css"
-      integrity="sha512-98hvadaWaBkOocoSiv9fsCWjARw76ouFE7C6hSV3Rtf1urCwQbn5QiDMGJwo+g1pa/Z/2P8qIlNf/TEs+L6bDg=="
+      integrity="sha256-3i0UtSkLjPKvdMleklYNnABkKuct4LhWzs4+Tt2y2IU="
       crossorigin="anonymous"
       referrerpolicy="no-referrer"
     />
@@ -82,18 +82,46 @@
         transition-delay: 0s;
       }
     </style>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/anchor-js@5.0.0/anchor.min.js"
+      integrity="sha256-aQmOEF2ZD4NM/xt4hthzREIo/2PFkOX/g01WjxEV7Ys="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+      onload="anchors.add()"
+    ></script>
   </head>
   <body>
     <article class="markdown-body">
       <!-- CMARK_CONTENT -->
     </article>
-    <script
-      src="https://cdn.jsdelivr.net/npm/anchor-js@5.0.0/anchor.min.js"
-      integrity="sha256-aQmOEF2ZD4NM/xt4hthzREIo/2PFkOX/g01WjxEV7Ys="
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    ></script>
     <script type="module" crossorigin="anonymous" referrerpolicy="no-referrer">
+      function loadResource(url, integrity) {
+        return new Promise((resolve, reject) => {
+          const { pathname } = new URL(url, document.baseURI);
+          let element;
+          if (pathname.endsWith(".css")) {
+            element = document.createElement("link");
+            element.rel = "stylesheet";
+            element.href = url;
+          } else if (pathname.endsWith(".js")) {
+            element = document.createElement("script");
+            element.src = url;
+          } else {
+            throw new TypeError(`Unsupported resource: ${url}`);
+          }
+
+          if (integrity) {
+            element.integrity = integrity;
+          }
+          element.crossOrigin = "anonymous";
+          element.referrerPolicy = "no-referrer";
+          element.onload = () => resolve(element);
+          element.onerror = () => reject(new Error(`Failed to load ${url}`));
+          document.head.append(element);
+        });
+      }
+
       // Render math expressions (only $`...`$ and fenced code blocks with "math" language can work reliably)
       // because this happens after cmark-gfm handles backslash escaping
       (function () {
@@ -136,13 +164,10 @@
             tex: { inlineMath: [["$", "$"]] },
           };
 
-          const script = document.createElement("script");
-          script.src =
-            "https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js";
-          script.crossOrigin = "anonymous";
-          script.referrerPolicy = "no-referrer";
-          script.onerror = () => console.warn("Failed to load MathJax");
-          document.head.append(script);
+          loadResource(
+            "https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-chtml.js",
+            "sha256-bs0Ulwpz/Ki7EV+NaWeu+BgTXe4AkTOQYcQa2iMAcrY=",
+          ).catch((error) => console.warn("Failed to load MathJax:", error));
         }
       })();
 
@@ -229,15 +254,12 @@
           return;
         }
 
-        const stylesheet = document.createElement("link");
-        stylesheet.rel = "stylesheet";
-        stylesheet.href =
-          "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.13.0/styles/github.min.css";
-        stylesheet.integrity =
-          "sha512-0aPQyyeZrWj9sCA46UlmWgKOP0mUipLQ6OZXu8l4IcAmD2u31EPEy9VcIMvl7SoAaKe8bLXZhYoMaE/in+gcgA==";
-        stylesheet.crossOrigin = "anonymous";
-        stylesheet.referrerPolicy = "no-referrer";
-        document.head.append(stylesheet);
+        loadResource(
+          "https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.13.0/styles/github.min.css",
+          "sha256-Oppd74ucMR5a5Dq96FxjEzGF7tTw2fZ/6ksAqDCM8GY=",
+        ).catch((error) =>
+          console.warn("Failed to load stylesheet for highlightjs:", error),
+        );
 
         const { default: hljs } =
           await import("https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.13.0/es/core.min.js");
@@ -375,7 +397,6 @@
         scheduleNextRefresh();
       }
       window.addEventListener("load", onPageLoaded, { once: true });
-      anchors.add();
     </script>
   </body>
 </html>
