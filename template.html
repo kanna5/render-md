@@ -36,10 +36,21 @@
         }
       }
 
-      /* Let headers stick to the viewport instead of the table's scroll box. */
+      /* Let headers stick to the viewport and keep their borders as they move. */
       .markdown-body table {
         display: table;
         overflow: visible;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+
+      /* Draw shared edges only once. */
+      .markdown-body table tr > :not(:first-child) {
+        border-inline-start: 0;
+      }
+
+      .markdown-body table td {
+        border-top: 0;
       }
 
       /* Measure the available page width without including the scrollbar. */
@@ -60,8 +71,9 @@
         background-color: var(--bgColor-default, #fff);
       }
 
-      .hljs[data-highlighted] {
+      pre > code.hljs[data-highlighted] {
         padding: 0;
+        border-radius: 0;
       }
 
       .markdown-body .mermaid {
