@@ -134,6 +134,54 @@
         });
       }
 
+      // Render GitHub alerts before processing math and code in their bodies.
+      const alertIcons = new Map([
+        ["note", "ℹ️"],
+        ["tip", "💡"],
+        ["important", "📌"],
+        ["warning", "⚠️"],
+        ["caution", "🛑"],
+      ]);
+      const alertMarker = /^\[!([a-z]+)\][ \t]*(?:\n|$)/i;
+      for (const p of document.querySelectorAll(
+        ".markdown-body > blockquote > p:first-child",
+      )) {
+        const text = p.firstChild;
+        if (text?.nodeType !== Node.TEXT_NODE) continue;
+
+        const match = text.data.match(alertMarker);
+        if (!match) continue;
+
+        const type = match[1].toLowerCase();
+        const emoji = alertIcons.get(type);
+        if (!emoji) continue;
+
+        // A hard break ends the marker line. Inline formatting doesn't.
+        if (!match[0].endsWith("\n") && text.nextSibling) {
+          if (text.nextSibling.nodeName !== "BR") continue;
+          text.nextSibling.remove();
+        }
+
+        const quote = p.parentElement;
+        text.deleteData(0, match[0].length);
+        if (!text.length) text.remove();
+        if (!p.hasChildNodes()) p.remove();
+
+        const icon = document.createElement("span");
+        icon.className = "mr-2";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = emoji;
+
+        const title = document.createElement("p");
+        title.className = "markdown-alert-title";
+        title.append(icon, " " + type[0].toUpperCase() + type.slice(1));
+
+        const box = document.createElement("div");
+        box.className = "markdown-alert markdown-alert-" + type;
+        box.append(title, ...quote.childNodes);
+        quote.replaceWith(box);
+      }
+
       // Render math expressions (only $`...`$ and fenced code blocks with "math" language can work reliably)
       // because this happens after cmark-gfm handles backslash escaping
       (function () {
